@@ -4,21 +4,35 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ojo Vivo: encuentra el símbolo</title>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--f:#1f4e8c;--p:#fff;--s:#ffc93c;--c:#ef476f;--t:#132238}
+:root{--noche:#24135f;--uva:#4b2bb3;--sol:#ffd23f;--coral:#ff5d73;--menta:#2ee6c5;--tinta:#1d1147}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:var(--f);color:#fff;font-family:Fredoka,sans-serif;text-align:center;padding:12px}
-h1{font-size:2.6rem;margin:12px}
-button,input,select{font:inherit;border:0;border-radius:12px;padding:12px 16px;margin:5px;max-width:100%}
-button{background:var(--s);color:var(--t);font-weight:700;cursor:pointer}
-input,select{background:var(--p);color:var(--t)}
-.carta{position:relative;width:min(84vw,39vh);aspect-ratio:1;margin:8px auto;border-radius:50%;background:var(--p);border:7px solid var(--s);container-type:inline-size}
-.mia{border-color:var(--c)}
-.carta button{position:absolute;transform:translate(-50%,-50%);background:none;margin:0;padding:0;line-height:1;color:var(--t)}
-#marcador span{display:inline-block;background:#0003;border-radius:20px;padding:4px 12px;margin:3px}
-.bloq{opacity:.4;pointer-events:none}
-.tv .carta{width:min(90vw,70vh)}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,var(--uva),var(--noche) 70%) fixed;color:#fff;font-family:Fredoka,sans-serif;text-align:center;padding:14px}
+h1{font-size:clamp(2.6rem,11vw,4.5rem);margin:14px 0 4px;color:var(--sol);text-shadow:0 5px 0 var(--coral)}
+h2{margin:8px}
+.panel{max-width:420px;margin:14px auto;padding:16px;background:#ffffff14;border:2px solid #ffffff26;border-radius:24px}
+button,input,select{font:600 1.05rem Fredoka,sans-serif;border:0;border-radius:14px;padding:13px 18px;margin:5px;max-width:100%}
+input,select{background:#fff;color:var(--tinta);text-align:center}
+.btn{background:var(--sol);color:var(--tinta);box-shadow:0 5px 0 #c79400;cursor:pointer}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #c79400}
+.sec{background:var(--menta);box-shadow:0 5px 0 #13a58c}
+.modos{display:flex;gap:8px}
+.modos label{flex:1;padding:12px 6px;border-radius:16px;border:3px solid #ffffff40;cursor:pointer}
+.modos input{position:absolute;opacity:0}
+.modos label:has(:checked){border-color:var(--menta);background:#2ee6c533}
+.modos label:focus-within{outline:3px solid #fff}
+.cartas{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 40px}
+.carta{position:relative;width:var(--d);height:var(--d);margin:8px auto;border-radius:50%;background:radial-gradient(#fff 60%,#eee8ff);border:9px solid var(--sol);box-shadow:0 12px 30px #0006;container-type:inline-size;animation:pop .3s}
+.mia{border-color:var(--menta)}
+.carta button{position:absolute;background:none;margin:0;padding:0;line-height:1;color:var(--tinta);cursor:pointer}
+@keyframes pop{from{transform:scale(.85)}}
+@media(prefers-reduced-motion:reduce){.carta{animation:none}}
+.chips span{display:inline-block;background:#ffffff1f;border-radius:30px;padding:6px 14px;margin:4px}
+.chips span:first-child{background:var(--coral)}
+.codigo{font-size:4rem;font-weight:700;letter-spacing:.15em;color:var(--menta)}
+#qr{display:inline-block;background:#fff;padding:12px;border-radius:16px}
+.bloq{filter:grayscale(1);opacity:.45;pointer-events:none}
 </style>
 </head>
 <body>
@@ -26,62 +40,80 @@ input,select{background:var(--p);color:var(--t)}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
-// Configuración del proyecto Firebase
-const firebaseConfig = {
+firebase.initializeApp({
   apiKey: "AIzaSyAZRBsYghsnbe0_AJAq3H9qTA_sl2c0w3Y",
   authDomain: "ojovivo-27a5f.firebaseapp.com",
   databaseURL: "https://ojovivo-27a5f-default-rtdb.firebaseio.com",
   projectId: "ojovivo-27a5f",
-  storageBucket: "ojovivo-27a5f.firebasestorage.app",
-  messagingSenderId: "317038618352",
   appId: "1:317038618352:web:6b81e8606982103bd7c435"
-};
-firebase.initializeApp(firebaseConfig);
+});
 const auth=firebase.auth(), db=firebase.database();
 const S=[..."🐶🐱🦊🐼🐸🐵🦁🐷🐔🐧🦉🐝🦋🐢🐙🐬🦀🐘🦒🌵🌲🌻🌹🍄🍎🍌🍓🍉🥑🥕🌽🍕🍔🍩🍦⚽🏀🎸🥁🎲🎯🚗🚲🚀⛵🏠⏰💡🔑📚🎈🎁👑💎🌙⭐🔥"];
-// 57 cartas de 8 símbolos: cada par comparte exactamente uno
 const N=7, C=[];
 for(let i=0;i<=N;i++) C.push([0,...Array.from({length:N},(_,j)=>1+i*N+j)]);
 for(let i=0;i<N;i++) for(let j=0;j<N;j++)
   C.push([i+1,...Array.from({length:N},(_,k)=>N+1+N*k+(i*k+j)%N)]);
 
-const app=document.getElementById('app');
+const app=document.getElementById('app'), $=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search);
-let yo, sala, ref, tv=false, bloqueado=false;
+let yo, ref, sala, tv=false, bloqueado=false, total=30;
 const esc=t=>String(t).replace(/[&<>"]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]));
 const fallo=e=>alert('No se pudo: '+e.message);
+const titulo='<h1>Ojo Vivo</h1>';
+const enlace=()=>location.origin+location.pathname+'?sala='+sala;
 
-auth.onAuthStateChanged(u=>{yo=u; u?inicio():login();});
+auth.onAuthStateChanged(u=>{
+  yo=u;
+  if(u) return inicio();
+  app.innerHTML=titulo+'<div class="panel"><p>Hay un solo símbolo repetido entre dos cartas. ¡Tócalo antes que los demás!</p><button class="btn" id="g">Entrar con Google</button></div>';
+  $('g').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(fallo);
+});
 
-function login(){
-  app.innerHTML='<h1>👁️ Ojo Vivo</h1><p>Entre tu carta y la del centro hay un solo símbolo igual. ¡Tócalo primero!</p><button id="g">Entrar con Google</button>';
-  g.onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(fallo);
-}
 function inicio(){
-  app.innerHTML=`<h1>👁️ Ojo Vivo</h1>
-  <input id="alias" maxlength="14" value="${esc(localStorage.alias||yo.displayName.split(' ')[0])}" aria-label="Tu alias"><br>
-  <button id="crear">Crear partida</button><br>
-  <input id="cod" maxlength="4" size="6" placeholder="Código" value="${esc(q.get('sala')||'')}">
-  <button id="unir">Unirme</button>`;
-  crear.onclick=async()=>{
-    const c=Math.random().toString(36).slice(2,6).toUpperCase().padEnd(4,'X');
-    await db.ref('salas/'+c).set({host:yo.uid,estado:'espera'});
-    entrar(c);
+  app.innerHTML=titulo+`
+  <div class="panel"><input id="nom" maxlength="14" value="${esc(localStorage.alias||(yo.displayName||'Jugador').split(' ')[0])}" aria-label="Tu alias"></div>
+  <div class="panel"><h2>Crear partida</h2>
+    <div class="modos">
+      <label><input type="radio" name="modo" value="presencial" checked>🏠 Presencial<br><small>Misma casa, carta central en la TV</small></label>
+      <label><input type="radio" name="modo" value="online">🌐 Online<br><small>A distancia, cada uno ve todo</small></label>
+    </div>
+    <select id="rol"><option value="j">Jugaré en este dispositivo</option><option value="tv">Este dispositivo es la TV</option></select>
+    <button class="btn" id="crear">Crear partida</button></div>
+  <div class="panel"><h2>Ya tengo un código</h2>
+    <input id="cod" maxlength="4" size="6" placeholder="Código" value="${esc(q.get('sala')||'')}"><br>
+    <button class="btn" id="unir">Unirme</button><button class="btn sec" id="sertv">Mostrar en la TV</button></div>`;
+  const modo=()=>document.querySelector('[name=modo]:checked').value;
+  document.querySelectorAll('[name=modo]').forEach(r=>r.onchange=()=>{$('rol').hidden=modo()==='online';$('rol').value='j'});
+  $('crear').onclick=async()=>{
+    try{
+      const c=Math.random().toString(36).slice(2,6).toUpperCase().padEnd(4,'X');
+      const m=modo(), comoTv=$('rol').value==='tv';
+      await db.ref('salas/'+c).set({host:yo.uid,estado:'espera',modo:m});
+      entrar(c,comoTv);
+    }catch(e){fallo(e)}
   };
-  unir.onclick=()=>entrar(cod.value.trim().toUpperCase());
+  const codigo=()=>$('cod').value.trim().toUpperCase();
+  $('unir').onclick=()=>entrar(codigo(),false);
+  $('sertv').onclick=()=>entrar(codigo(),true);
+  if(q.get('tv')&&q.get('sala')) entrar(q.get('sala'),true);
 }
-async function entrar(c){
+
+async function entrar(c,comoTv){
+  if(!c) return alert('Escribe el código');
   try{
     const r=db.ref('salas/'+c), s=(await r.get()).val();
     if(!s) return alert('Esa partida no existe');
-    const n=alias.value.trim()||'Jugador'; localStorage.alias=n;
-    if(!s.jugadores?.[yo.uid]){
-      if(s.estado!=='espera') return alert('La partida ya empezó');
-      await r.child('jugadores/'+yo.uid).set({n,pts:0});
+    if(!comoTv){
+      const n=$('nom').value.trim()||'Jugador'; localStorage.alias=n;
+      if(!s.jugadores?.[yo.uid]){
+        if(s.estado!=='espera') return alert('La partida ya empezó');
+        await r.child('jugadores/'+yo.uid).set({n,pts:0});
+      }
     }
-    ref=r; sala=c;
-    history.replaceState(null,'','?sala='+c);
+    ref=r; sala=c; tv=comoTv;
+    history.replaceState(null,'','?sala='+c+(tv?'&tv=1':''));
     ref.on('value',x=>pintar(x.val()),fallo);
   }catch(e){fallo(e)}
 }
@@ -89,58 +121,67 @@ async function entrar(c){
 function carta(i,clase){
   return `<div class="carta ${clase}">`+C[i].map((s,k)=>{
     const a=(k-1)*2*Math.PI/7+i, r=k?33:0;
-    const tam=11+((i*7+s*3)%8), giro=(i*53+s*97)%360;
+    const tam=12+((i*7+s*3)%8), giro=(i*53+s*97)%360;
     return `<button data-s="${s}" style="left:${50+r*Math.cos(a)}%;top:${50+r*Math.sin(a)}%;font-size:${tam}cqw;transform:translate(-50%,-50%) rotate(${giro}deg)">${S[s]}</button>`;
   }).join('')+'</div>';
 }
 
 function pintar(s){
-  const J=Object.entries(s.jugadores||{}).sort((a,b)=>b[1].pts-a[1].pts);
-  const marca='<div id="marcador">'+J.map(([,p])=>`<span>${esc(p.n)}: ${p.pts}</span>`).join('')+'</div>';
-  const host=s.host===yo.uid;
-  document.body.className=tv?'tv':'';
+  if(!s) return;
+  const J=Object.values(s.jugadores||{}).sort((a,b)=>b.pts-a.pts);
+  const marca='<div class="chips">'+J.map(p=>`<span>${esc(p.n)} · ${p.pts}</span>`).join('')+'</div>';
+  const host=s.host===yo.uid, casa=s.modo==='presencial', p=s.jugadores?.[yo.uid];
+
   if(s.estado!=='jugando'){
-    app.innerHTML=`<h1>${s.estado==='fin'?'🏆 Ganó '+esc(J[0][1].n):'Sala '+sala}</h1>${marca}`+
-    (host?`<p><select id="tot"><option value="15">Corta (15)</option><option value="30">Media (30)</option><option value="99">Todo el mazo</option></select>
-    <button id="ya">${s.estado==='fin'?'Revancha':'Empezar'}</button></p>`:'<p>Esperando al anfitrión…</p>')+
-    '<button id="inv">Copiar invitación</button>';
-    inv.onclick=()=>navigator.clipboard.writeText(location.href).then(()=>inv.textContent='Invitación copiada');
-    if(host) ya.onclick=()=>empezar(s,+tot.value);
+    const fin=s.estado==='fin';
+    app.innerHTML=(fin?`<h1>🏆 ${esc(J[0]?.n||'')}</h1><h2>gana la partida</h2>`:titulo+`<p>${casa?'🏠 Presencial':'🌐 Online'}</p><div class="codigo">${sala}</div><div id="qr"></div>`)+
+      `<div class="panel">${marca||''}<p>${J.length} jugador(es)</p>`+
+      (host?`<select id="tot"><option value="15">Corta (15)</option><option value="30">Media (30)</option><option value="57">Todo el mazo</option></select><button class="btn" id="ya">${fin?'Revancha':'Empezar'}</button>`:'<p>Esperando al anfitrión…</p>')+
+      '<br><button class="btn sec" id="inv">Copiar invitación</button></div>';
+    if(!fin) new QRCode($('qr'),{text:enlace(),width:160,height:160});
+    $('inv').onclick=()=>navigator.clipboard.writeText(enlace()).then(()=>$('inv').textContent='Invitación copiada');
+    if(host){
+      $('tot').value=total; $('tot').onchange=e=>total=+e.target.value;
+      $('ya').disabled=!J.length; $('ya').onclick=()=>empezar(s);
+    }
     return;
   }
-  const p=s.jugadores[yo.uid];
-  app.innerHTML=marca+`<div>Centro (quedan ${s.mazo.length-s.pos+1})</div>`+carta(s.centro,'')+
-    (tv?'':`<div id="mio" class="${bloqueado?'bloq':''}">${carta(p.carta,'mia')}<div>Tu carta</div></div>`)+
-    `<p>${s.ultimo?'⚡ Punto para '+esc(s.ultimo):'¡A buscar!'}</p><button id="vista">${tv?'Volver a jugar':'Modo pantalla central (TV)'}</button>`;
-  vista.onclick=()=>{tv=!tv;pintar(s)};
-  if(!tv) mio.querySelectorAll('button').forEach(b=>b.onclick=()=>tocar(+b.dataset.s,s.centro));
+
+  const verCentro=tv||!casa, verMia=!tv&&p;
+  const d=verCentro&&verMia?'min(82vw,35vh)':'min(90vw,64vh)';
+  app.innerHTML=marca+`<h2>${s.ultimo?'⚡ Punto para '+esc(s.ultimo):'¡A buscar!'}</h2>
+    <div class="cartas" style="--d:${d}">`+
+    (verCentro?`<div>${carta(s.centro,'')}Carta central (quedan ${s.mazo.length-s.pos+1})</div>`:'')+
+    (verMia?`<div id="mio" class="${bloqueado?'bloq':''}">${carta(p.carta,'mia')}Tu carta${casa?': busca el símbolo en la TV':''}</div>`:'')+
+    '</div>';
+  if(verMia) $('mio').querySelectorAll('button').forEach(b=>b.onclick=()=>tocar(+b.dataset.s,s.centro));
 }
 
-function empezar(s,total){
+function empezar(s){
   const m=[...C.keys()];
   for(let i=m.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[m[i],m[j]]=[m[j],m[i]]}
   const jug=s.jugadores; let pos=0;
   Object.values(jug).forEach(p=>{p.carta=m[pos++];p.pts=0});
   const mazo=m.slice(0,Math.min(57,pos+total));
-  ref.set({host:s.host,estado:'jugando',jugadores:jug,mazo,centro:mazo[pos++],pos}).catch(fallo);
+  ref.update({estado:'jugando',jugadores:jug,mazo,centro:mazo[pos++],pos,ultimo:null}).catch(fallo);
+}
+
+function castigo(){
+  bloqueado=true; $('mio')?.classList.add('bloq');
+  setTimeout(()=>{bloqueado=false;$('mio')?.classList.remove('bloq')},2000);
 }
 
 function tocar(sim,centro){
   if(bloqueado) return;
+  if(!C[centro].includes(sim)) return castigo();
   ref.transaction(s=>{
     if(!s) return s;
     const p=s.jugadores[yo.uid];
-    if(s.estado!=='jugando'||s.centro!==centro||!C[p.carta].includes(sim)||!C[centro].includes(sim)) return;
+    if(s.estado!=='jugando'||s.centro!==centro||!C[p.carta].includes(sim)) return;
     p.pts++; p.carta=centro; s.ultimo=p.n;
     if(s.pos>=s.mazo.length) s.estado='fin'; else s.centro=s.mazo[s.pos++];
     return s;
-  },(e,ok)=>{
-    if(e) return fallo(e);
-    if(!ok){ // fallo o alguien fue más rápido: 2 s de castigo
-      bloqueado=true; window.mio?.classList.add('bloq');
-      setTimeout(()=>{bloqueado=false;window.mio?.classList.remove('bloq')},2000);
-    }
-  },false);
+  },e=>e&&fallo(e),false);
 }
 </script>
 </body>
