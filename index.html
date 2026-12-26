@@ -66,9 +66,13 @@ const enlace=()=>location.origin+location.pathname+'?sala='+sala;
 
 auth.onAuthStateChanged(u=>{
   yo=u;
+  if(ref) return;
+  if(q.get('tv')&&q.get('sala')) return entrar(q.get('sala'),true);
   if(u) return inicio();
-  app.innerHTML=titulo+'<div class="panel"><p>Hay un solo símbolo repetido entre dos cartas. ¡Tócalo antes que los demás!</p><button class="btn" id="g">Entrar con Google</button></div>';
+  app.innerHTML=titulo+`<div class="panel"><h2>Jugar</h2><p>Hay un solo símbolo repetido entre dos cartas. ¡Tócalo antes que los demás!</p><button class="btn" id="g">Entrar con Google</button></div>
+  <div class="panel"><h2>📺 Ver en la TV</h2><input id="codtv" maxlength="4" size="6" placeholder="Código" aria-label="Código de sala"><button class="btn sec" id="vertv">Mostrar sala</button></div>`;
   $('g').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(fallo);
+  $('vertv').onclick=()=>entrar($('codtv').value.trim().toUpperCase(),true);
 });
 
 function inicio(){
@@ -79,25 +83,22 @@ function inicio(){
       <label><input type="radio" name="modo" value="presencial" checked>🏠 Presencial<br><small>Misma casa, carta central en la TV</small></label>
       <label><input type="radio" name="modo" value="online">🌐 Online<br><small>A distancia, cada uno ve todo</small></label>
     </div>
-    <select id="rol"><option value="j">Jugaré en este dispositivo</option><option value="tv">Este dispositivo es la TV</option></select>
     <button class="btn" id="crear">Crear partida</button></div>
   <div class="panel"><h2>Ya tengo un código</h2>
     <input id="cod" maxlength="4" size="6" placeholder="Código" value="${esc(q.get('sala')||'')}"><br>
     <button class="btn" id="unir">Unirme</button><button class="btn sec" id="sertv">Mostrar en la TV</button></div>`;
   const modo=()=>document.querySelector('[name=modo]:checked').value;
-  document.querySelectorAll('[name=modo]').forEach(r=>r.onchange=()=>{$('rol').hidden=modo()==='online';$('rol').value='j'});
   $('crear').onclick=async()=>{
     try{
       const c=Math.random().toString(36).slice(2,6).toUpperCase().padEnd(4,'X');
-      const m=modo(), comoTv=$('rol').value==='tv';
+      const m=modo();
       await db.ref('salas/'+c).set({host:yo.uid,estado:'espera',modo:m});
-      entrar(c,comoTv);
+      entrar(c,false);
     }catch(e){fallo(e)}
   };
   const codigo=()=>$('cod').value.trim().toUpperCase();
   $('unir').onclick=()=>entrar(codigo(),false);
   $('sertv').onclick=()=>entrar(codigo(),true);
-  if(q.get('tv')&&q.get('sala')) entrar(q.get('sala'),true);
 }
 
 async function entrar(c,comoTv){
@@ -130,7 +131,7 @@ function pintar(s){
   if(!s) return;
   const J=Object.values(s.jugadores||{}).sort((a,b)=>b.pts-a.pts);
   const marca='<div class="chips">'+J.map(p=>`<span>${esc(p.n)} · ${p.pts}</span>`).join('')+'</div>';
-  const host=s.host===yo.uid, casa=s.modo==='presencial', p=s.jugadores?.[yo.uid];
+  const host=!tv&&s.host===yo?.uid, casa=s.modo==='presencial', p=s.jugadores?.[yo?.uid];
 
   if(s.estado!=='jugando'){
     const fin=s.estado==='fin';
